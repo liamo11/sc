@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>여름방학 스터디 플래너 (7/22 ~ 8/16)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Custom scrollbar for better look */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 10px;
+        }
+        .task-checkbox:checked + label {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex flex-col items-center py-6 px-4 sm:px-6 lg:px-8">
+
+    <div class="max-w-3xl w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col h-full max-h-[90vh]">
+        
+        <!-- Header -->
+        <div class="bg-blue-600 text-white py-6 px-8 text-center flex-shrink-0">
+            <h1 class="text-2xl font-bold tracking-wide"><i class="fas fa-book-open mr-2"></i>여름방학 스터디 플래너</h1>
+            <p class="mt-2 text-blue-100 text-sm">7월 22일 ~ 8월 16일 | 중3 마지막 방학 알차게 보내기!</p>
+            
+            <!-- Day Selector -->
+            <div class="mt-6 flex justify-center space-x-2 sm:space-x-4 overflow-x-auto pb-2">
+                <button onclick="selectDay('MON')" id="btn-MON" class="day-btn px-4 py-2 rounded-full font-medium bg-blue-500 hover:bg-blue-400 focus:outline-none transition-colors">월</button>
+                <button onclick="selectDay('TUE')" id="btn-TUE" class="day-btn px-4 py-2 rounded-full font-medium bg-blue-500 hover:bg-blue-400 focus:outline-none transition-colors">화</button>
+                <button onclick="selectDay('WED')" id="btn-WED" class="day-btn px-4 py-2 rounded-full font-medium bg-blue-500 hover:bg-blue-400 focus:outline-none transition-colors">수</button>
+                <button onclick="selectDay('THU')" id="btn-THU" class="day-btn px-4 py-2 rounded-full font-medium bg-blue-500 hover:bg-blue-400 focus:outline-none transition-colors">목</button>
+                <button onclick="selectDay('FRI')" id="btn-FRI" class="day-btn px-4 py-2 rounded-full font-medium bg-blue-500 hover:bg-blue-400 focus:outline-none transition-colors">금</button>
+                <button onclick="selectDay('SAT')" id="btn-SAT" class="day-btn px-4 py-2 rounded-full font-medium bg-blue-500 hover:bg-blue-400 focus:outline-none transition-colors text-blue-100">토</button>
+                <button onclick="selectDay('SUN')" id="btn-SUN" class="day-btn px-4 py-2 rounded-full font-medium bg-blue-500 hover:bg-blue-400 focus:outline-none transition-colors text-red-200">일</button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 bg-gray-50">
+            
+            <!-- Progress Bar -->
+            <div class="mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-2">
+                    <span id="current-day-title" class="font-bold text-gray-700 text-lg">오늘의 일정</span>
+                    <span class="text-sm font-semibold text-blue-600 bg-blue-100 px-2 py-1 rounded-md">달성률: <span id="progress-text">0%</span></span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Schedule List -->
+            <div id="schedule-container" class="space-y-4">
+                <!-- Schedule items will be injected here by JavaScript -->
+            </div>
+            
+            <!-- Input Form for Page/Lecture targets -->
+            <div id="target-form-container" class="mt-8 bg-white p-5 rounded-xl shadow-sm border border-gray-100 hidden">
+                <h3 class="font-bold text-gray-700 mb-3 text-sm border-b pb-2"><i class="fas fa-bullseye mr-2 text-blue-500"></i>오늘의 목표 설정</h3>
+                <div id="target-inputs" class="space-y-3">
+                    <!-- Inputs injected dynamically -->
+                </div>
+                <button onclick="saveTargets()" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                    목표 저장하기
+                </button>
+            </div>
+
+        </div>
+        
+        <!-- Footer / Reset Button -->
+        <div class="p-4 bg-white border-t flex justify-between items-center">
+             <button onclick="resetData()" class="text-xs text-gray-400 hover:text-red-500 transition-colors">
+                <i class="fas fa-trash-alt mr-1"></i>전체 데이터 초기화
+            </button>
+            <span class="text-xs text-gray-400">자료는 브라우저에만 저장됩니다.</span>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure for the Schedule
+        const scheduleData = {
+            MON: [
+                { id: 'm1', time: '09:30 ~ 12:00', subject: '국어', subjectColor: 'bg-red-100 text-red-800', desc: '개념의 나비효과 (시/소설) 수강 및 복습', needTarget: true, targetLabel: '강의/페이지' },
+                { id: 'm2', time: '12:00 ~ 13:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '점심 식사 및 휴식', needTarget: false },
+                { id: 'm3', time: '13:30 ~ 15:30', subject: '수학', subjectColor: 'bg-blue-100 text-blue-800', desc: '최상위 3-1 문제 풀이 및 오답 정리', needTarget: true, targetLabel: '페이지' },
+                { id: 'm4', time: '15:30 ~ 16:30', subject: '이동', subjectColor: 'bg-gray-100 text-gray-600', desc: '휴식 및 학원 이동', needTarget: false },
+                { id: 'm5', time: '16:30 ~ 17:30', subject: '학원', subjectColor: 'bg-purple-100 text-purple-800', desc: '수학 학원 수업', needTarget: false, isAcademy: true },
+                { id: 'm6', time: '17:30 ~ 19:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '저녁 식사 및 휴식', needTarget: false },
+                { id: 'm7', time: '19:30 ~ 21:30', subject: '과학', subjectColor: 'bg-green-100 text-green-800', desc: '고등 예비 공통과학 개념 학습', needTarget: true, targetLabel: '페이지' }
+            ],
+            TUE: [
+                { id: 't1', time: '09:30 ~ 12:00', subject: '과학', subjectColor: 'bg-green-100 text-green-800', desc: '공통과학 복습 및 문제 풀이', needTarget: true, targetLabel: '페이지' },
+                { id: 't2', time: '12:00 ~ 13:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '점심 식사 및 휴식', needTarget: false },
+                { id: 't3', time: '13:30 ~ 15:30', subject: '영어', subjectColor: 'bg-yellow-100 text-yellow-800', desc: '수능 독해집 지문 분석, 단어', needTarget: true, targetLabel: '지문/페이지' },
+                { id: 't4', time: '15:30 ~ 17:00', subject: '이동', subjectColor: 'bg-gray-100 text-gray-600', desc: '휴식 및 학원 이동', needTarget: false },
+                { id: 't5', time: '17:00 ~ 19:00', subject: '학원', subjectColor: 'bg-purple-100 text-purple-800', desc: '영어 학원 수업', needTarget: false, isAcademy: true },
+                { id: 't6', time: '19:00 ~ 20:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '저녁 식사 및 휴식', needTarget: false },
+                { id: 't7', time: '20:30 ~ 22:00', subject: '수학', subjectColor: 'bg-blue-100 text-blue-800', desc: '최상위 3-1 심화 문제 집중', needTarget: true, targetLabel: '페이지' }
+            ],
+            // Wednesday is same as Monday
+            WED: [
+                { id: 'w1', time: '09:30 ~ 12:00', subject: '국어', subjectColor: 'bg-red-100 text-red-800', desc: '개념의 나비효과 (시/소설) 수강 및 복습', needTarget: true, targetLabel: '강의/페이지' },
+                { id: 'w2', time: '12:00 ~ 13:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '점심 식사 및 휴식', needTarget: false },
+                { id: 'w3', time: '13:30 ~ 15:30', subject: '수학', subjectColor: 'bg-blue-100 text-blue-800', desc: '최상위 3-1 문제 풀이 및 오답 정리', needTarget: true, targetLabel: '페이지' },
+                { id: 'w4', time: '15:30 ~ 16:30', subject: '이동', subjectColor: 'bg-gray-100 text-gray-600', desc: '휴식 및 학원 이동', needTarget: false },
+                { id: 'w5', time: '16:30 ~ 17:30', subject: '학원', subjectColor: 'bg-purple-100 text-purple-800', desc: '수학 학원 수업', needTarget: false, isAcademy: true },
+                { id: 'w6', time: '17:30 ~ 19:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '저녁 식사 및 휴식', needTarget: false },
+                { id: 'w7', time: '19:30 ~ 21:30', subject: '과학', subjectColor: 'bg-green-100 text-green-800', desc: '고등 예비 공통과학 개념 학습', needTarget: true, targetLabel: '페이지' }
+            ],
+            // Thursday is same as Tuesday
+            THU: [
+                { id: 'th1', time: '09:30 ~ 12:00', subject: '과학', subjectColor: 'bg-green-100 text-green-800', desc: '공통과학 복습 및 문제 풀이', needTarget: true, targetLabel: '페이지' },
+                { id: 'th2', time: '12:00 ~ 13:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '점심 식사 및 휴식', needTarget: false },
+                { id: 'th3', time: '13:30 ~ 15:30', subject: '영어', subjectColor: 'bg-yellow-100 text-yellow-800', desc: '수능 독해집 지문 분석, 단어', needTarget: true, targetLabel: '지문/페이지' },
+                { id: 'th4', time: '15:30 ~ 17:00', subject: '이동', subjectColor: 'bg-gray-100 text-gray-600', desc: '휴식 및 학원 이동', needTarget: false },
+                { id: 'th5', time: '17:00 ~ 19:00', subject: '학원', subjectColor: 'bg-purple-100 text-purple-800', desc: '영어 학원 수업', needTarget: false, isAcademy: true },
+                { id: 'th6', time: '19:00 ~ 20:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '저녁 식사 및 휴식', needTarget: false },
+                { id: 'th7', time: '20:30 ~ 22:00', subject: '수학', subjectColor: 'bg-blue-100 text-blue-800', desc: '최상위 3-1 심화 문제 집중', needTarget: true, targetLabel: '페이지' }
+            ],
+            // Friday is same as Monday
+             FRI: [
+                { id: 'f1', time: '09:30 ~ 12:00', subject: '국어', subjectColor: 'bg-red-100 text-red-800', desc: '개념의 나비효과 (시/소설) 수강 및 복습', needTarget: true, targetLabel: '강의/페이지' },
+                { id: 'f2', time: '12:00 ~ 13:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '점심 식사 및 휴식', needTarget: false },
+                { id: 'f3', time: '13:30 ~ 15:30', subject: '수학', subjectColor: 'bg-blue-100 text-blue-800', desc: '최상위 3-1 문제 풀이 및 오답 정리', needTarget: true, targetLabel: '페이지' },
+                { id: 'f4', time: '15:30 ~ 16:30', subject: '이동', subjectColor: 'bg-gray-100 text-gray-600', desc: '휴식 및 학원 이동', needTarget: false },
+                { id: 'f5', time: '16:30 ~ 17:30', subject: '학원', subjectColor: 'bg-purple-100 text-purple-800', desc: '수학 학원 수업', needTarget: false, isAcademy: true },
+                { id: 'f6', time: '17:30 ~ 19:30', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '저녁 식사 및 휴식', needTarget: false },
+                { id: 'f7', time: '19:30 ~ 21:30', subject: '과학', subjectColor: 'bg-green-100 text-green-800', desc: '고등 예비 공통과학 개념 학습', needTarget: true, targetLabel: '페이지' }
+            ],
+            SAT: [
+                { id: 's1', time: '09:30 ~ 11:30', subject: '복습', subjectColor: 'bg-indigo-100 text-indigo-800', desc: '주간 누적 복습 (오답 확인)', needTarget: true, targetLabel: '복습 분량' },
+                { id: 's2', time: '11:30 ~ 12:00', subject: '이동', subjectColor: 'bg-gray-100 text-gray-600', desc: '영어 학원 이동', needTarget: false },
+                { id: 's3', time: '12:00 ~ 13:30', subject: '학원', subjectColor: 'bg-purple-100 text-purple-800', desc: '영어 학원 수업', needTarget: false, isAcademy: true },
+                { id: 's4', time: '13:30 ~ 15:00', subject: '휴식', subjectColor: 'bg-gray-100 text-gray-600', desc: '점심 식사 및 휴식', needTarget: false },
+                { id: 's5', time: '15:00 ~ 15:30', subject: '이동', subjectColor: 'bg-gray-100 text-gray-600', desc: '한우리 논술 이동', needTarget: false },
+                { id: 's6', time: '15:30 ~ 17:00', subject: '학원', subjectColor: 'bg-orange-100 text-orange-800', desc: '한우리 논술', needTarget: false, isAcademy: true },
+                { id: 's7', time: '17:00 이후', subject: '자유', subjectColor: 'bg-gray-100 text-gray-600', desc: '저녁 식사 및 주말 휴식', needTarget: false }
+            ],
+            SUN: [
+                 { id: 'su1', time: '자유', subject: '보충', subjectColor: 'bg-teal-100 text-teal-800', desc: '주간 밀린 공부 보충', needTarget: true, targetLabel: '보충 내용' },
+                 { id: 'su2', time: '저녁', subject: '계획', subjectColor: 'bg-blue-100 text-blue-800', desc: '다음 주 진도 계획 세우기', needTarget: false }
+            ]
+        };
+
+        const dayNames = {
+            MON: '월요일', TUE: '화요일', WED: '수요일', THU: '목요일',
+            FRI: '금요일', SAT: '토요일', SUN: '일요일'
+        };
+
+        let currentDay = 'MON';
+        // State storage: { [day]: { [taskId]: { checked: boolean, target: string } } }
+        let userProgress = JSON.parse(localStorage.getItem('studyPlannerProgress')) || {};
+
+        function init() {
+            // Determine current day based on user's local time
+            const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            const todayIdx = new Date().getDay();
+            
+            // Set initial day to today (or default to MON if preferred, but today makes more sense for an app)
+            currentDay = days[todayIdx];
+            
+            // Ensure data structure exists for all days
+            for(let d in scheduleData) {
+                if(!userProgress[d]) userProgress[d] = {};
+                scheduleData[d].forEach(task => {
+                    if(!userProgress[d][task.id]) {
+                        userProgress[d][task.id] = { checked: false, target: '' };
+                    }
+                });
+            }
+            saveData();
+            selectDay(currentDay);
+        }
+
+        function selectDay(dayCode) {
+            currentDay = dayCode;
+            
+            // Update Tab Styling
+            document.querySelectorAll('.day-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-blue-600', 'shadow-md');
+                btn.classList.add('bg-blue-500', 'text-white');
+                if(btn.id === `btn-${dayCode}`) {
+                    btn.classList.remove('bg-blue-500', 'text-white', 'text-blue-100', 'text-red-200');
+                    btn.classList.add('bg-white', 'text-blue-600', 'shadow-md');
+                }
+            });
+
+            document.getElementById('current-day-title').innerText = `${dayNames[dayCode]} 일정`;
+            
+            renderSchedule(dayCode);
+            renderTargetInputs(dayCode);
+            updateProgressBar(dayCode);
+        }
+
+        function renderSchedule(dayCode) {
+            const container = document.getElementById('schedule-container');
+            container.innerHTML = ''; // Clear existing
+            
+            const tasks = scheduleData[dayCode];
+            
+            tasks.forEach(task => {
+                const isChecked = userProgress[dayCode][task.id].checked;
+                const targetText = userProgress[dayCode][task.id].target;
+                
+                // Determine if it's a study task or break/academy based on needTarget
+                const isStudyTask = task.needTarget;
+                const isBreak = !task.needTarget && !task.isAcademy;
+                
+                const cardClasses = `bg-white p-4 rounded-xl border shadow-sm transition-all flex items-start gap-4 ${isBreak ? 'opacity-70 bg-gray-50' : ''} ${isChecked ? 'border-blue-300 bg-blue-50' : 'border-gray-100 hover:border-blue-200'}`;
+
+                let targetHtml = '';
+                if(task.needTarget) {
+                    targetHtml = `
+                        <div class="mt-2 text-sm text-gray-600 bg-gray-50 px-3 py-2 rounded-md border border-gray-100 flex items-center justify-between">
+                            <span><i class="fas fa-bullseye text-gray-400 mr-2"></i>목표: <span class="font-medium ${targetText ? 'text-blue-700' : 'text-gray-400 italic'}">${targetText || '미설정 (하단에서 입력)'}</span></span>
+                            <button onclick="document.getElementById('target-form-container').classList.toggle('hidden')" class="text-xs text-blue-500 hover:underline">수정</button>
+                        </div>
+                    `;
+                } else if(task.isAcademy) {
+                     targetHtml = `<div class="mt-1 text-xs text-purple-500 font-semibold"><i class="fas fa-school mr-1"></i>필수 참석</div>`;
+                }
+
+                // Checkbox structure
+                let checkHtml = '';
+                if(isStudyTask || task.isAcademy) {
+                    checkHtml = `
+                        <div class="flex-shrink-0 pt-1">
+                            <input type="checkbox" id="check-${task.id}" ${isChecked ? 'checked' : ''} onchange="toggleTask('${task.id}', this.checked)" class="task-checkbox w-6 h-6 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer transition-all duration-200">
+                        </div>
+                    `;
+                } else {
+                     // Placeholder for alignment if no checkbox
+                     checkHtml = `<div class="flex-shrink-0 w-6 h-6 flex items-center justify-center pt-1"><i class="fas fa-coffee text-gray-300 text-sm"></i></div>`;
+                }
+
+
+                const html = `
+                    <div class="${cardClasses}">
+                        ${checkHtml}
+                        <div class="flex-1 min-w-0">
+                            <label for="check-${task.id}" class="block cursor-pointer">
+                                <div class="flex items-center gap-2 mb-1 flex-wrap">
+                                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${task.subjectColor}">${task.subject}</span>
+                                    <span class="text-xs text-gray-500 font-medium"><i class="far fa-clock mr-1"></i>${task.time}</span>
+                                </div>
+                                <p class="font-medium text-gray-800 ${isChecked && (isStudyTask || task.isAcademy) ? 'line-through text-gray-400' : ''} transition-all">${task.desc}</p>
+                            </label>
+                            ${targetHtml}
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+            
+            // Show/Hide target form based on if there are targets to set
+            const hasTargets = tasks.some(t => t.needTarget);
+            const formContainer = document.getElementById('target-form-container');
+            if(hasTargets) {
+                 formContainer.classList.remove('hidden');
+            } else {
+                 formContainer.classList.add('hidden');
+            }
+        }
+
+        function renderTargetInputs(dayCode) {
+            const container = document.getElementById('target-inputs');
+            container.innerHTML = '';
+            
+            const tasks = scheduleData[dayCode].filter(t => t.needTarget);
+            
+            if(tasks.length === 0) {
+                 container.innerHTML = '<p class="text-sm text-gray-500 text-center py-2">오늘 설정할 세부 목표가 없습니다.</p>';
+                 return;
+            }
+
+            tasks.forEach(task => {
+                const currentVal = userProgress[dayCode][task.id].target || '';
+                const html = `
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <label class="text-sm font-medium text-gray-700 w-full sm:w-1/3 truncate" title="${task.desc}">
+                             <span class="inline-block w-2 h-2 rounded-full bg-blue-400 mr-2"></span>${task.subject} (${task.targetLabel})
+                        </label>
+                        <input type="text" id="input-${task.id}" value="${currentVal}" placeholder="예: p.15~20 / 3강" class="flex-1 w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 transition-colors">
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function saveTargets() {
+            const tasks = scheduleData[currentDay].filter(t => t.needTarget);
+            tasks.forEach(task => {
+                const inputEl = document.getElementById(`input-${task.id}`);
+                if(inputEl) {
+                    userProgress[currentDay][task.id].target = inputEl.value;
+                }
+            });
+            
+            saveData();
+            renderSchedule(currentDay); // Re-render to show updated targets
+            
+            // Optional: Provide feedback (custom toast instead of alert)
+            const btn = document.querySelector('#target-form-container button');
+            const originalText = btn.innerText;
+            btn.innerText = "✓ 저장 완료";
+            btn.classList.replace('bg-blue-600', 'bg-green-500');
+            btn.classList.replace('hover:bg-blue-700', 'hover:bg-green-600');
+            
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.classList.replace('bg-green-500', 'bg-blue-600');
+                btn.classList.replace('hover:bg-green-600', 'hover:bg-blue-700');
+                 document.getElementById('target-form-container').classList.add('hidden');
+            }, 1500);
+        }
+
+        function toggleTask(taskId, isChecked) {
+            userProgress[currentDay][taskId].checked = isChecked;
+            saveData();
+            
+            // Trigger visual updates
+            renderSchedule(currentDay); // re-render to apply strikethrough classes properly based on structural label
+            updateProgressBar(currentDay);
+        }
+
+        function updateProgressBar(dayCode) {
+            const tasks = scheduleData[dayCode];
+            // Count tasks that need a check (Study targets + Academy)
+            const checkableTasks = tasks.filter(t => t.needTarget || t.isAcademy);
+            
+            if(checkableTasks.length === 0) {
+                document.getElementById('progress-bar').style.width = '100%';
+                document.getElementById('progress-text').innerText = '완료';
+                return;
+            }
+
+            const completedCount = checkableTasks.filter(t => userProgress[dayCode][t.id].checked).length;
+            const percentage = Math.round((completedCount / checkableTasks.length) * 100);
+            
+            const bar = document.getElementById('progress-bar');
+            bar.style.width = `${percentage}%`;
+            
+            // Color logic for bar based on completion
+            if(percentage === 100) {
+                bar.classList.remove('bg-blue-600');
+                bar.classList.add('bg-green-500');
+            } else {
+                bar.classList.add('bg-blue-600');
+                bar.classList.remove('bg-green-500');
+            }
+
+            document.getElementById('progress-text').innerText = `${percentage}%`;
+        }
+
+        function saveData() {
+            localStorage.setItem('studyPlannerProgress', JSON.stringify(userProgress));
+        }
+
+        function resetData() {
+            // Using a custom modal approach if possible, but keeping it simple for single file requirement without external libraries.
+            // Since alert/confirm are strictly forbidden by constraints, we'll implement a simple inline confirmation state.
+            const btn = document.querySelector('button[onclick="resetData()"]');
+            
+            if(btn.dataset.confirm === "true") {
+                localStorage.removeItem('studyPlannerProgress');
+                userProgress = {};
+                init(); // reinitialize empty
+                btn.innerHTML = '<i class="fas fa-trash-alt mr-1"></i>전체 데이터 초기화';
+                btn.dataset.confirm = "false";
+                btn.classList.remove('text-red-600', 'font-bold');
+            } else {
+                btn.innerHTML = '정말 삭제하시겠습니까? (다시 클릭)';
+                btn.dataset.confirm = "true";
+                btn.classList.add('text-red-600', 'font-bold');
+                
+                // Reset back if not clicked within 3 seconds
+                setTimeout(() => {
+                    if(btn.dataset.confirm === "true") {
+                        btn.innerHTML = '<i class="fas fa-trash-alt mr-1"></i>전체 데이터 초기화';
+                        btn.dataset.confirm = "false";
+                        btn.classList.remove('text-red-600', 'font-bold');
+                    }
+                }, 3000);
+            }
+        }
+
+        // Initialize App on load
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
